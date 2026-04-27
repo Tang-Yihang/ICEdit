@@ -1,0 +1,58 @@
+flux_path: "black-forest-labs/flux.1-fill-dev"
+dtype: "bfloat16"
+
+model:
+  union_cond_attn: true
+  add_cond_attn: false
+  latent_lora: false
+  use_sep: false
+
+train:
+  batch_size: 2
+  accumulate_grad_batches: 1
+  dataloader_workers: 5
+  save_interval: 1000
+  sample_interval: 1000
+  max_steps: -1
+  gradient_checkpointing: true
+  save_path: "runs"
+
+  condition_type: "edit"
+  dataset:
+    type: "ultrasound_pair"
+    path: "ultrasound_data"
+    condition_size: 512
+    target_size: 512
+    drop_text_prob: 0.1
+
+    # Directory mode expects:
+    # ultrasound_data/condition/<case_id>.png
+    # ultrasound_data/target/<case_id>.png
+    condition_dir: "condition"
+    target_dir: "target"
+
+    # Manifest mode also works with json/jsonl/csv/parquet files containing these columns.
+    condition_column: "condition_image"
+    target_column: "target_image"
+    action_column: "action"
+    instruction_column: "instruction"
+
+    instruction: "predict the target ultrasound image from the condition ultrasound image"
+    prompt_template: "A diptych with two side-by-side ultrasound images. On the right, the ultrasound image is the target result corresponding to the condition image on the left: {instruction}"
+
+  wandb:
+    project: "ICEdit-Ultrasound"
+
+  lora_config:
+    r: 32
+    lora_alpha: 32
+    init_lora_weights: "gaussian"
+    target_modules: "(.*x_embedder|.*(?<!single_)transformer_blocks\\.[0-9]+\\.norm1\\.linear|.*(?<!single_)transformer_blocks\\.[0-9]+\\.attn\\.to_k|.*(?<!single_)transformer_blocks\\.[0-9]+\\.attn\\.to_q|.*(?<!single_)transformer_blocks\\.[0-9]+\\.attn\\.to_v|.*(?<!single_)transformer_blocks\\.[0-9]+\\.attn\\.to_out\\.0|.*(?<!single_)transformer_blocks\\.[0-9]+\\.ff\\.net\\.2|.*single_transformer_blocks\\.[0-9]+\\.norm\\.linear|.*single_transformer_blocks\\.[0-9]+\\.proj_mlp|.*single_transformer_blocks\\.[0-9]+\\.proj_out|.*single_transformer_blocks\\.[0-9]+\\.attn.to_k|.*single_transformer_blocks\\.[0-9]+\\.attn.to_q|.*single_transformer_blocks\\.[0-9]+\\.attn.to_v|.*single_transformer_blocks\\.[0-9]+\\.attn.to_out)"
+
+  optimizer:
+    type: "Prodigy"
+    params:
+      lr: 1
+      use_bias_correction: true
+      safeguard_warmup: true
+      weight_decay: 0.01
