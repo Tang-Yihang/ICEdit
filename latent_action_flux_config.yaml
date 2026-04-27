@@ -1,0 +1,62 @@
+seed: 666
+flux_path: "black-forest-labs/FLUX.1-dev"
+pipeline_class: "FluxPipeline"
+dtype: "bfloat16"
+icedit_train_path: "C:/yihang/GitHub项目/ICEdit/ICEdit/train"
+action_embedding_dim: 6
+raw_vae_latents: true
+
+# Required only for packed [tokens, dim] latents when ids are not stored in the manifest.
+# For unpacked [channels, height, width] latents, ids are inferred automatically.
+target_token_grid: null
+condition_token_grid: null
+use_offset_noise: false
+
+model:
+  union_cond_attn: true
+  add_cond_attn: false
+  latent_lora: false
+  use_sep: false
+
+dataset:
+  type: "ultrasound_pair_latent"
+  dataset_file: "C:/yihang/GitHub项目/ICEdit/ultrasound_pair.py"
+  data_root: "C:/path/to/your/ultrasound_dataset"
+  latent_root: "C:/path/to/your/vae_latents"
+  split: "train"
+  image_size: 224
+  max_pair_distance: 60
+  val_case_file: null
+  normalize_pose_flag: true
+  max_cases: null
+  cache_dir: null
+  sampling_strategy:
+    near_prob: 0.6
+    far_prob: 0.25
+    ideal_prob: 0.15
+
+train:
+  batch_size: 2
+  accumulate_grad_batches: 1
+  dataloader_workers: 4
+  save_interval: 1000
+  max_steps: -1
+  max_epochs: -1
+  gradient_checkpointing: true
+  gradient_clip_val: 0.5
+  save_path: "C:/yihang/GitHub项目/ICEdit/latent_action_runs"
+  accelerator: "gpu"
+  devices: 1
+  precision: "bf16-mixed"
+
+  lora_config:
+    r: 32
+    lora_alpha: 32
+    init_lora_weights: "gaussian"
+    target_modules: "(.*x_embedder|.*(?<!single_)transformer_blocks\\.[0-9]+\\.norm1\\.linear|.*(?<!single_)transformer_blocks\\.[0-9]+\\.attn\\.to_k|.*(?<!single_)transformer_blocks\\.[0-9]+\\.attn\\.to_q|.*(?<!single_)transformer_blocks\\.[0-9]+\\.attn\\.to_v|.*(?<!single_)transformer_blocks\\.[0-9]+\\.attn\\.to_out\\.0|.*(?<!single_)transformer_blocks\\.[0-9]+\\.ff\\.net\\.2|.*single_transformer_blocks\\.[0-9]+\\.norm\\.linear|.*single_transformer_blocks\\.[0-9]+\\.proj_mlp|.*single_transformer_blocks\\.[0-9]+\\.proj_out|.*single_transformer_blocks\\.[0-9]+\\.attn.to_k|.*single_transformer_blocks\\.[0-9]+\\.attn.to_q|.*single_transformer_blocks\\.[0-9]+\\.attn.to_v|.*single_transformer_blocks\\.[0-9]+\\.attn.to_out)"
+
+  optimizer:
+    type: "AdamW"
+    params:
+      lr: 0.0001
+      weight_decay: 0.01
